@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ABC Fun! Letter Sounds Game</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Bungee&display=swap');
+
+  :root{
+    --bg1:#1a0b3d;
+    --bg2:#3d0b5e;
+    --bg3:#0b1a3d;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Fredoka', sans-serif;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(255,0,200,0.35), transparent 45%),
+      radial-gradient(circle at 85% 10%, rgba(0,220,255,0.3), transparent 45%),
+      radial-gradient(circle at 50% 90%, rgba(255,220,0,0.25), transparent 50%),
+      linear-gradient(160deg, var(--bg1), var(--bg3) 60%, var(--bg2));
+    overflow-x:hidden;
+    position:relative;
+    padding-bottom:40px;
+  }
+
+  /* floating background shapes */
+  .float{
+    position:fixed; border-radius:50%; opacity:0.5; pointer-events:none; z-index:0;
+    filter:blur(2px);
+    animation:drift 10s ease-in-out infinite;
+  }
+  @keyframes drift{
+    0%,100%{transform:translateY(0) rotate(0deg);}
+    50%{transform:translateY(-25px) rotate(15deg);}
+  }
+
+  header{
+    position:relative; z-index:2;
+    text-align:center;
+    padding:34px 16px 18px;
+  }
+  h1{
+    font-family:'Bungee', cursive;
+    font-size:clamp(32px, 9vw, 56px);
+    color:#fff;
+    letter-spacing:2px;
+    text-shadow:
+      0 0 8px #ff2ec4,
+      0 0 18px #ff2ec4,
+      0 0 34px #7a2eff,
+      0 4px 0 #4a0d7a,
+      0 6px 12px rgba(0,0,0,0.5);
+    animation:glowPulse 2.4s ease-in-out infinite;
+  }
+  @keyframes glowPulse{
+    0%,100%{filter:brightness(1);}
+    50%{filter:brightness(1.25);}
+  }
+  header p{
+    margin-top:10px;
+    color:#d6c8ff;
+    font-size:15px;
+    font-weight:500;
+    letter-spacing:0.5px;
+  }
+
+  #stage{
+    position:relative; z-index:2;
+    max-width:640px;
+    margin:0 auto;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:18px;
+    padding:0 14px;
+  }
+
+  /* big showcase card for the tapped letter */
+  #showcase{
+    width:100%;
+    max-width:340px;
+    min-height:190px;
+    border-radius:32px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    padding:18px;
+    background:linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03));
+    border:3px solid rgba(255,255,255,0.25);
+    backdrop-filter:blur(6px);
+    box-shadow:
+      0 0 0 4px rgba(255,255,255,0.06) inset,
+      0 20px 40px rgba(0,0,0,0.4),
+      0 0 40px rgba(255,46,196,0.25);
+    transition:transform .15s;
+  }
+  #showcase .bigLetter{
+    font-family:'Bungee', cursive;
+    font-size:96px;
+    line-height:1;
+    color:#fff;
+    -webkit-text-stroke:2px rgba(0,0,0,0.15);
+  }
+  #showcase .emoji{font-size:60px; filter:drop-shadow(0 6px 10px rgba(0,0,0,0.35));}
+  #showcase .word{
+    font-size:22px; font-weight:700; color:#fff;
+    letter-spacing:1px;
+  }
+  #showcase .hint{font-size:13px; color:#d6c8ff; font-weight:500;}
+  #showcase.pop{animation:pop .35s ease;}
+  @keyframes pop{
+    0%{transform:scale(1);}
+    40%{transform:scale(1.08) rotate(-1deg);}
+    70%{transform:scale(0.97) rotate(1deg);}
+    100%{transform:scale(1);}
+  }
+
+  #grid{
+    width:100%;
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(68px, 1fr));
+    gap:12px;
+    padding-bottom:10px;
+  }
+
+  .letterBtn{
+    position:relative;
+    aspect-ratio:1/1;
+    border:none;
+    border-radius:20px;
+    cursor:pointer;
+    font-family:'Bungee', cursive;
+    font-size:clamp(22px, 6vw, 30px);
+    color:#fff;
+    -webkit-text-stroke:1px rgba(0,0,0,0.12);
+    display:flex; align-items:center; justify-content:center;
+    transform:translateY(0);
+    transition:transform .1s ease, box-shadow .1s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .letterBtn:active, .letterBtn.pressed{
+    transform:translateY(6px);
+  }
+
+  /* neon 3D extrusion via layered box-shadow, color set per-letter via CSS var */
+  .letterBtn{
+    background:linear-gradient(145deg, var(--c1), var(--c2));
+    box-shadow:
+      0 6px 0 var(--c3),
+      0 10px 18px rgba(0,0,0,0.35),
+      0 0 18px var(--c1);
+  }
+  .letterBtn:active, .letterBtn.pressed{
+    box-shadow:
+      0 1px 0 var(--c3),
+      0 3px 8px rgba(0,0,0,0.35),
+      0 0 26px var(--c1);
+  }
+
+  .sparkle{
+    position:absolute;
+    font-size:16px;
+    pointer-events:none;
+    animation:sparkleUp 0.7s ease-out forwards;
+    z-index:5;
+  }
+  @keyframes sparkleUp{
+    0%{transform:translateY(0) scale(0.6) rotate(0deg); opacity:1;}
+    100%{transform:translateY(-46px) scale(1.3) rotate(90deg); opacity:0;}
+  }
+
+  footer{
+    position:relative; z-index:2;
+    text-align:center;
+    color:#b7a8e0;
+    font-size:12px;
+    padding:20px 16px 6px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ABC FUN!</h1>
+  <p>Tap a letter and hear it out loud ✨</p>
+</header>
+
+<div id="stage">
+  <div id="showcase">
+    <div class="bigLetter" id="showLetter">?</div>
+    <div class="emoji" id="showEmoji">👋</div>
+    <div class="word" id="showWord">Tap any letter!</div>
+    <div class="hint" id="showHint">26 letters are waiting for you</div>
+  </div>
+
+  <div id="grid"></div>
+</div>
+
+<footer>Made with sound &amp; sparkles — learn the alphabet by tapping!</footer>
+
+<script>
+const LETTERS = [
+  ['A','Apple','🍎'], ['B','Balloon','🎈'], ['C','Cat','🐱'], ['D','Dog','🐶'],
+  ['E','Elephant','🐘'], ['F','Fish','🐟'], ['G','Grapes','🍇'], ['H','Hat','🎩'],
+  ['I','Ice cream','🍦'], ['J','Juice','🧃'], ['K','Kite','🪁'], ['L','Lion','🦁'],
+  ['M','Moon','🌙'], ['N','Nest','🪺'], ['O','Orange','🍊'], ['P','Panda','🐼'],
+  ['Q','Queen','👑'], ['R','Rainbow','🌈'], ['S','Sun','☀️'], ['T','Tiger','🐯'],
+  ['U','Umbrella','☂️'], ['V','Violin','🎻'], ['W','Whale','🐳'], ['X','Xylophone','🎹'],
+  ['Y','Yo-yo','🪀'], ['Z','Zebra','🦓']
+];
+
+const PALETTE = [
+  ['#ff5fa2','#c93bff','#7a1fb5'],
+  ['#38e6ff','#3b8bff','#1f4bb5'],
+  ['#ffd93b','#ff9a3b','#b5601f'],
+  ['#7dff8f','#38d6a4','#1fb57a'],
+  ['#ff8b5f','#ff3b6c','#b51f4c'],
+  ['#c8a2ff','#7a5fff','#4a1fb5'],
+];
+
+const grid = document.getElementById('grid');
+const showLetter = document.getElementById('showLetter');
+const showEmoji = document.getElementById('showEmoji');
+const showWord = document.getElementById('showWord');
+const showHint = document.getElementById('showHint');
+const showcase = document.getElementById('showcase');
+
+let voices = [];
+function loadVoices(){ voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; }
+if (window.speechSynthesis) {
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function pickVoice(){
+  if (!voices.length) return null;
+  const preferred = voices.find(v => /en-US|en_GB|en-GB/i.test(v.lang) && /female|samantha|zira|victoria|karen/i.test(v.name));
+  return preferred || voices.find(v => /^en/i.test(v.lang)) || voices[0];
+}
+
+function speak(text, pitch, rate){
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'en-US';
+  utter.pitch = pitch;
+  utter.rate = rate;
+  const v = pickVoice();
+  if (v) utter.voice = v;
+  speechSynthesis.speak(utter);
+}
+
+function burstSparkles(btn){
+  const emojis = ['✨','⭐','🌟','💫'];
+  for (let i=0;i<4;i++){
+    const s = document.createElement('span');
+    s.className = 'sparkle';
+    s.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.left = (30 + Math.random()*40) + '%';
+    s.style.top = (20 + Math.random()*30) + '%';
+    s.style.animationDelay = (i*0.05)+'s';
+    btn.appendChild(s);
+    setTimeout(()=>s.remove(), 800);
+  }
+}
+
+LETTERS.forEach(([letter, word, emoji], i) => {
+  const btn = document.createElement('button');
+  btn.className = 'letterBtn';
+  btn.textContent = letter;
+  const pal = PALETTE[i % PALETTE.length];
+  btn.style.setProperty('--c1', pal[0]);
+  btn.style.setProperty('--c2', pal[1]);
+  btn.style.setProperty('--c3', pal[2]);
+
+  btn.addEventListener('click', () => {
+    btn.classList.add('pressed');
+    setTimeout(()=>btn.classList.remove('pressed'), 150);
+    burstSparkles(btn);
+
+    showLetter.textContent = letter;
+    showEmoji.textContent = emoji;
+    showWord.textContent = word;
+    showHint.textContent = letter + ' is for ' + word + '!';
+    showcase.classList.remove('pop');
+    void showcase.offsetWidth;
+    showcase.classList.add('pop');
+
+    speak(letter, 1.6, 0.85);
+    setTimeout(() => speak(word, 1.5, 0.95), 750);
+  });
+
+  grid.appendChild(btn);
+});
+
+// gentle floating decorative shapes
+const shapeColors = ['#ff5fa2','#38e6ff','#ffd93b','#7dff8f','#c8a2ff'];
+for (let i=0;i<10;i++){
+  const d = document.createElement('div');
+  d.className = 'float';
+  const size = 20 + Math.random()*50;
+  d.style.width = size+'px';
+  d.style.height = size+'px';
+  d.style.left = Math.random()*100+'vw';
+  d.style.top = Math.random()*100+'vh';
+  d.style.background = shapeColors[i % shapeColors.length];
+  d.style.animationDuration = (7+Math.random()*6)+'s';
+  d.style.animationDelay = (Math.random()*4)+'s';
+  document.body.appendChild(d);
+}
+</script>
+</body>
+</html>
